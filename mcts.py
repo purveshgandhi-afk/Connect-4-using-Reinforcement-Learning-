@@ -6,7 +6,7 @@ import numpy as np
 import random
 import math
 
-num_simulations = 100
+num_simulations = 20
 
 board = np.array(
         [[ 0,-1,-1,-1, 1, 0,-1],
@@ -27,8 +27,11 @@ def ucb_score(parent, child):
     return value_score + prior_score
 
 def dummy_model_predict(board):
-    value_head = 0.5
-    policy_head = [0.5, 0, 0, 0, 0, 0.5, 0]
+    value_head = 0
+    valid = get_valid_moves(board)
+    n_valid = sum(valid)
+    prior = 1.0 / n_valid if n_valid > 0 else 0
+    policy_head = [prior if v else 0 for v in valid]
     return value_head, policy_head
 
 class Node:

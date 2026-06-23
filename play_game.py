@@ -45,104 +45,82 @@ def run_mcts(board, player):
     best_action = max(root.children, key=lambda action: root.children[action].visits)
     return best_action
 
+SQUARESIZE = 100
+
+def get_column_from_click(x):
+    return x // SQUARESIZE
+
+def show_message(screen, text):
+    font = pygame.font.SysFont("monospace", 28, bold=True)
+    label = font.render(text, True, (255, 255, 255))
+    screen.fill((30, 30, 30), (0, 0, 700, SQUARESIZE))
+    screen.blit(label, (10, 20))
+    pygame.display.update()
+
 def play_game():
     """Interactive Connect 4 game against MCTS bot"""
     pygame.init()
     screen = pygame.display.set_mode((700, 700))
     pygame.display.set_caption("Connect 4 - vs Bot (Blue=You, Yellow=Bot)")
-    
+
     board = get_init_board()
     player = 1  # Human player is 1 (blue)
     bot = -1    # Bot is -1 (yellow)
-    
-    print("\n" + "="*50)
-    print("CONNECT 4 - vs Bot")
-    print("="*50)
-    print("You are BLUE (1), Bot is YELLOW (-1)")
-    print("Enter column number (0-6) to place your piece")
-    print("="*50 + "\n")
-    
     game_over = False
-    winner = None
-    
-    while not game_over:
-        draw_board(screen, board)
-        
-        # Player's turn
-        valid_input = False
-        while not valid_input:
-            try:
-                column = int(input("Your turn - Enter column (0-6): "))
-                valid_moves = get_valid_moves(board)
-                
-                if column < 0 or column > 6:
-                    print("Invalid! Column must be 0-6")
-                    continue
-                if valid_moves[column] == 0:
-                    print("Invalid! Column is full")
-                    continue
-                    
-                board = place_piece(board, player, column)
-                print(f"You placed at column {column}\n")
-                valid_input = True
-                
-            except ValueError:
-                print("Invalid input! Enter a number 0-6")
-        
-        draw_board(screen, board)
-        
-        # Check if player won
-        if is_win(board, player):
-            print(" YOU WIN! Congratulations!")
-            game_over = True
-            winner = player
-            break
-        
-        # Check if board full
-        if is_board_full(board):
-            print(" DRAW GAME!")
-            game_over = True
-            break
-        
-        # Bot's turn
-        print("Bot is thinking...")
-        valid_moves = get_valid_moves(board)
-        
-        if sum(valid_moves) == 0:
-            print("No valid moves for bot - DRAW!")
-            game_over = True
-            break
-        
-        bot_move = run_mcts(board, bot)
-        board = place_piece(board, bot, bot_move)
-        print(f"Bot placed at column {bot_move}\n")
-        
-        draw_board(screen, board)
-        
-        # Check if bot won
-        if is_win(board, bot):
-            print(" BOT WINS! Better luck next time!")
-            game_over = True
-            winner = bot
-            break
-        
-        # Check if board full
-        if is_board_full(board):
-            print("DRAW GAME!")
-            game_over = True
-            break
-    
-    print("\n" + "="*50)
-    print("GAME OVER")
-    print("="*50)
-    
-    # Keep window open until closed
+    human_turn = True
+
+    draw_board(screen, board)
+    show_message(screen, "Your turn — click a column")
+
     while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
-        draw_board(screen, board)
+
+            if game_over:
+                continue
+
+            if human_turn and event.type == pygame.MOUSEBUTTONDOWN:
+                x, _ = event.pos
+                column = get_column_from_click(x)
+                valid_moves = get_valid_moves(board)
+
+                if column < 0 or column > 6 or valid_moves[column] == 0:
+                    show_message(screen, "Invalid column — try again")
+                    continue
+
+                board = place_piece(board, player, column)
+                draw_board(screen, board)
+
+                if is_win(board, player):
+                    show_message(screen, "YOU WIN! Congratulations!")
+                    game_over = True
+                    continue
+                if is_board_full(board):
+                    show_message(screen, "DRAW GAME!")
+                    game_over = True
+                    continue
+
+                human_turn = False
+                show_message(screen, "Bot is thinking...")
+                pygame.display.update()
+
+        # Bot moves outside the event loop so the screen updates first
+        if not game_over and not human_turn:
+            bot_move = run_mcts(board, bot)
+            board = place_piece(board, bot, bot_move)
+            draw_board(screen, board)
+
+            if is_win(board, bot):
+                show_message(screen, "BOT WINS! Better luck next time!")
+                game_over = True
+            elif is_board_full(board):
+                show_message(screen, "DRAW GAME!")
+                game_over = True
+            else:
+                show_message(screen, "Your turn — click a column")
+            human_turn = True
 
 if __name__ == "__main__":
     play_game()
